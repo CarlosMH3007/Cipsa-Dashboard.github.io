@@ -1,0 +1,922 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tablero Logístico — Grupo CIPSA</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root {
+  --bg:#0B1120;--panel:#111827;--panel2:#1A2438;--border:#1E2D45;
+  --accent:#00C9A7;--accent2:#3B82F6;--warn:#F59E0B;--danger:#EF4444;
+  --green:#10B981;--purple:#8B5CF6;--text:#E8EDF5;--muted:#6B7B94;--label:#94A3B8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:var(--bg);color:var(--text);font-size:14px;min-height:100vh}
+input,select,textarea{font-family:inherit}
+
+/* HEADER */
+.hdr{background:var(--panel);border-bottom:1px solid var(--border);padding:14px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:200}
+.hdr-l{display:flex;align-items:center;gap:14px}
+.logo{width:36px;height:36px;background:linear-gradient(135deg,var(--accent),var(--accent2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#fff;flex-shrink:0}
+.hdr-title h1{font-size:14px;font-weight:600}
+.hdr-title p{font-size:11px;color:var(--muted);margin-top:1px}
+.hdr-badge{background:rgba(0,201,167,.12);border:1px solid rgba(0,201,167,.3);color:var(--accent);font-size:11px;padding:3px 10px;border-radius:20px}
+.proj-name-wrap{display:flex;align-items:center;gap:8px}
+#projNameDisplay{font-size:13px;font-weight:600;color:var(--accent);cursor:pointer;border-bottom:1px dashed var(--accent);padding-bottom:1px}
+#projNameInput{display:none;background:var(--panel2);border:1px solid var(--accent);border-radius:6px;color:var(--text);font-size:13px;padding:4px 8px;width:260px}
+
+/* TABS */
+.tabs{display:flex;gap:2px;background:var(--panel);border-bottom:1px solid var(--border);padding:0 28px;overflow-x:auto}
+.tab{padding:11px 18px;background:none;border:none;border-bottom:2px solid transparent;color:var(--muted);font-size:12px;font-weight:500;cursor:pointer;white-space:nowrap;transition:all .2s;font-family:inherit}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--accent);border-bottom-color:var(--accent)}
+
+/* MAIN */
+main{padding:24px 28px;max-width:1380px;margin:0 auto}
+.sec{display:none}
+.sec.on{display:block}
+
+/* KPI ROW */
+.krow{display:grid;gap:14px;margin-bottom:20px}
+.k4{grid-template-columns:repeat(4,1fr)}
+.k3{grid-template-columns:repeat(3,1fr)}
+.k2{grid-template-columns:repeat(2,1fr)}
+.kcard{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:18px 20px;position:relative;overflow:hidden;transition:border-color .2s}
+.kcard:hover{border-color:rgba(0,201,167,.4)}
+.kcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px}
+.kcard.teal::before{background:var(--accent)}
+.kcard.blue::before{background:var(--accent2)}
+.kcard.amber::before{background:var(--warn)}
+.kcard.green::before{background:var(--green)}
+.kcard.red::before{background:var(--danger)}
+.kcard.purple::before{background:var(--purple)}
+.klabel{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:7px}
+.kval{font-size:24px;font-weight:700;font-family:'Courier New',monospace;line-height:1}
+.ksub{font-size:11px;color:var(--muted);margin-top:5px}
+.kbadge{display:inline-block;font-size:10px;font-weight:500;padding:2px 8px;border-radius:10px;margin-top:7px}
+.kbadge.pos{background:rgba(16,185,129,.15);color:var(--green)}
+.kbadge.neg{background:rgba(239,68,68,.15);color:var(--danger)}
+.kbadge.neu{background:rgba(245,158,11,.15);color:var(--warn)}
+
+/* GRIDS */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-bottom:18px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-bottom:18px}
+.g6040{display:grid;grid-template-columns:58fr 42fr;gap:18px;margin-bottom:18px}
+.g4060{display:grid;grid-template-columns:42fr 58fr;gap:18px;margin-bottom:18px}
+
+/* CARDS */
+.card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:20px 22px}
+.ctitle{font-size:12px;font-weight:600;margin-bottom:3px;display:flex;align-items:center;gap:7px}
+.cdot{width:7px;height:7px;border-radius:50%;background:var(--accent);flex-shrink:0}
+.csub{font-size:11px;color:var(--muted);margin-bottom:16px}
+
+/* TABLES */
+.tbl{width:100%;border-collapse:collapse}
+.tbl th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.7px;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--border)}
+.tbl td{padding:10px 10px;font-size:12px;border-bottom:1px solid rgba(30,45,69,.5)}
+.tbl tr:last-child td{border-bottom:none}
+.tbl tr:hover td{background:rgba(255,255,255,.02)}
+.mono{font-family:'Courier New',monospace}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:10px;font-weight:500}
+.pill.ok{background:rgba(16,185,129,.15);color:var(--green)}
+.pill.warn{background:rgba(245,158,11,.15);color:var(--warn)}
+.pill.info{background:rgba(59,130,246,.15);color:var(--accent2)}
+.pill.red{background:rgba(239,68,68,.15);color:var(--danger)}
+
+/* PROGRESS */
+.prow{margin-bottom:12px}
+.plabel{display:flex;justify-content:space-between;font-size:11px;color:var(--label);margin-bottom:5px}
+.plabel span:last-child{font-family:'Courier New',monospace;color:var(--text)}
+.ptrack{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden}
+.pfill{height:100%;border-radius:3px;transition:width 1s ease}
+
+/* WATERFALL */
+.wfrow{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.wflbl{width:210px;font-size:11px;color:var(--label);flex-shrink:0}
+.wftrack{flex:1;height:26px;background:var(--panel2);border-radius:5px;overflow:hidden;display:flex;align-items:center}
+.wfbar{height:100%;border-radius:5px;display:flex;align-items:center;padding-left:8px;font-size:11px;font-family:'Courier New',monospace;color:#fff;font-weight:500;white-space:nowrap;transition:width 1.2s ease}
+.wfval{width:130px;text-align:right;font-size:11px;font-family:'Courier New',monospace;flex-shrink:0}
+
+/* DEFICIENCIA CARDS */
+.defgrid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px}
+.defcard{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:16px 18px;border-left:3px solid}
+.defcard.red{border-left-color:var(--danger)}
+.defcard.amber{border-left-color:var(--warn)}
+.defcard.blue{border-left-color:var(--accent2)}
+.defcard.green{border-left-color:var(--green)}
+.dftitle{font-size:12px;font-weight:600;margin-bottom:6px}
+.dfbody{font-size:11px;color:var(--muted);line-height:1.6}
+.dfimpact{font-size:11px;margin-top:8px;font-family:'Courier New',monospace}
+.dfimpact span{color:var(--danger);font-weight:600}
+
+/* RUTA */
+.ruta-container{display:flex;flex-direction:column;gap:0;position:relative;padding:8px 0 8px 24px;border-left:2px solid var(--accent)}
+.ruta-stop{padding-bottom:18px;position:relative}
+.ruta-stop:last-child{padding-bottom:0}
+.ruta-dot{width:10px;height:10px;border-radius:50%;position:absolute;left:-29px;top:3px;border:2px solid var(--bg)}
+.ruta-label{font-size:12px;font-weight:600;color:var(--text)}
+.ruta-sub{font-size:11px;color:var(--muted);margin-top:2px}
+.ruta-cost{font-size:11px;font-family:'Courier New',monospace;margin-top:3px}
+
+/* SIMULADOR */
+.sim-section{background:var(--panel2);border:1px solid var(--border);border-radius:10px;padding:20px 22px;margin-bottom:18px}
+.sim-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.sfield{margin-bottom:14px}
+.sfield label{display:block;font-size:10px;color:var(--label);text-transform:uppercase;letter-spacing:.7px;margin-bottom:5px}
+.sfield input,.sfield select{width:100%;background:var(--panel);border:1px solid var(--border);border-radius:7px;color:var(--text);padding:8px 12px;font-size:12px;font-family:'Courier New',monospace;outline:none;transition:border-color .2s}
+.sfield input:focus,.sfield select:focus{border-color:var(--accent)}
+.sfield input[type=range]{padding:0;accent-color:var(--accent);cursor:pointer}
+.rval{font-family:'Courier New',monospace;color:var(--accent);font-size:12px;margin-top:3px}
+.sbtn{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;border-radius:7px;padding:9px 22px;font-size:12px;font-weight:600;cursor:pointer;font-family:inherit;transition:opacity .2s}
+.sbtn:hover{opacity:.88}
+.sresults{display:none;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:18px}
+.sbox{background:var(--panel);border:1px solid var(--border);border-radius:9px;padding:14px;text-align:center}
+.sbox .sv{font-size:20px;font-weight:700;font-family:'Courier New',monospace}
+.sbox .sl{font-size:10px;color:var(--muted);margin-top:3px}
+
+/* IMAGEN UPLOAD */
+.img-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:12px}
+.img-slot{background:var(--panel2);border:1px dashed var(--border);border-radius:8px;aspect-ratio:4/3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;cursor:pointer;transition:border-color .2s;position:relative;overflow:hidden}
+.img-slot:hover{border-color:var(--accent)}
+.img-slot img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:7px}
+.img-slot .overlay{position:absolute;inset:0;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;border-radius:7px}
+.img-slot:hover .overlay{opacity:1}
+.img-slot input[type=file]{position:absolute;inset:0;opacity:0;cursor:pointer;z-index:2}
+.img-caption{font-size:10px;color:var(--muted);text-align:center;margin-top:4px}
+
+/* TIPO CAMBIO */
+.tc-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.tc-btn{background:var(--panel2);border:1px solid var(--border);border-radius:6px;color:var(--label);font-size:11px;padding:5px 12px;cursor:pointer;font-family:inherit;transition:all .2s}
+.tc-btn:hover,.tc-btn.on{background:rgba(0,201,167,.12);border-color:var(--accent);color:var(--accent)}
+
+/* PROYECTO SELECTOR */
+.proj-selector{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+.proj-tag{background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:5px 12px;font-size:11px;color:var(--muted);cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:6px}
+.proj-tag:hover,.proj-tag.on{background:rgba(0,201,167,.1);border-color:var(--accent);color:var(--accent)}
+.proj-tag .del{color:var(--danger);font-size:13px;line-height:1;padding-left:4px;opacity:.6}
+.proj-tag .del:hover{opacity:1}
+.add-proj{background:none;border:1px dashed var(--border);border-radius:6px;padding:5px 12px;font-size:11px;color:var(--muted);cursor:pointer;transition:border-color .2s;font-family:inherit}
+.add-proj:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ERRORES TOGGLE */
+.err-toggle{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.etbtn{background:var(--panel2);border:1px solid var(--border);border-radius:6px;padding:6px 14px;font-size:11px;cursor:pointer;font-family:inherit;color:var(--label);transition:all .2s}
+.etbtn:hover{border-color:var(--warn);color:var(--warn)}
+.etbtn.on.r{background:rgba(239,68,68,.12);border-color:var(--danger);color:var(--danger)}
+.etbtn.on.a{background:rgba(245,158,11,.12);border-color:var(--warn);color:var(--warn)}
+.etbtn.on.b{background:rgba(59,130,246,.12);border-color:var(--accent2);color:var(--accent2)}
+.err-result{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:14px 16px;margin-top:12px;font-size:12px;line-height:1.6;display:none}
+
+/* FOOTER */
+.footer{text-align:center;padding:20px;font-size:10px;color:var(--muted);border-top:1px solid var(--border);margin-top:8px}
+
+/* scrollbar */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="hdr">
+  <div class="hdr-l">
+    <div class="logo">GC</div>
+    <div class="hdr-title">
+      <div class="proj-name-wrap">
+        <span id="projNameDisplay" onclick="editProjName()" title="Clic para editar">Grupo CIPSA</span>
+        <input id="projNameInput" type="text" value="Grupo CIPSA" onblur="saveProjName()" onkeydown="if(event.key==='Enter')saveProjName()" placeholder="Nombre del proyecto...">
+      </div>
+      <p id="projSubtitle">Tablero de Indicadores Financieros · Costos Logísticos · <span id="periodoHdr">Mayo – Octubre 2023</span></p>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px">
+    <span class="hdr-badge">● ACTIVO</span>
+    <span style="background:var(--panel2);border:1px solid var(--border);color:var(--label);font-size:10px;padding:4px 10px;border-radius:5px;font-family:'Courier New',monospace" id="fechaHdr">2023</span>
+  </div>
+</div>
+
+<!-- TABS -->
+<div class="tabs">
+  <button class="tab on" onclick="showTab('resumen',this)">📊 Resumen</button>
+  <button class="tab" onclick="showTab('costos',this)">📦 Costos</button>
+  <button class="tab" onclick="showTab('rutas',this)">🗺️ Rutas</button>
+  <button class="tab" onclick="showTab('remesas',this)">🚚 Remesas</button>
+  <button class="tab" onclick="showTab('deficiencias',this)">⚠️ Deficiencias</button>
+  <button class="tab" onclick="showTab('productos',this)">🔩 Productos</button>
+  <button class="tab" onclick="showTab('galeria',this)">🖼️ Galería</button>
+  <button class="tab" onclick="showTab('simulador',this)">🧮 Simulador</button>
+  <button class="tab" onclick="showTab('proyectos',this)">📁 Proyectos</button>
+</div>
+
+<main>
+
+<!-- ══ TAB: RESUMEN ══ -->
+<section id="resumen" class="sec on">
+  <div class="krow k4">
+    <div class="kcard teal">
+      <div class="klabel">Venta total al comprador</div>
+      <div class="kval">$190,412</div>
+      <div class="ksub">USD · Incoterm CIF</div>
+      <div class="kbadge pos">▲ Proyecto completado</div>
+    </div>
+    <div class="kcard blue">
+      <div class="klabel">Costo materia prima</div>
+      <div class="kval">$169,489</div>
+      <div class="ksub">USD puesta en planta · China</div>
+      <div class="kbadge neu">89% del total de venta</div>
+    </div>
+    <div class="kcard green">
+      <div class="klabel">Utilidad neta obtenida</div>
+      <div class="kval">~15%</div>
+      <div class="ksub">≈ $28,562 USD</div>
+      <div class="kbadge pos">▲ Dentro del presupuesto</div>
+    </div>
+    <div class="kcard amber">
+      <div class="klabel">Costos logísticos / venta</div>
+      <div class="kval">~15%</div>
+      <div class="ksub">≈ $28,562 USD</div>
+      <div class="kbadge neu">Conforme al presupuesto</div>
+    </div>
+  </div>
+
+  <div class="krow k4">
+    <div class="kcard purple">
+      <div class="klabel">Remesas de entrega</div>
+      <div class="kval">4</div>
+      <div class="ksub">Mayo – Octubre 2023</div>
+    </div>
+    <div class="kcard blue">
+      <div class="klabel">Flete de entrega nacional</div>
+      <div class="kval">$21,628</div>
+      <div class="ksub">MXN · Xicotepec → Tlalnepantla</div>
+    </div>
+    <div class="kcard red">
+      <div class="klabel">Almacenaje extraordinario</div>
+      <div class="kval">$80,000</div>
+      <div class="ksub">MXN · Gasto no planeado</div>
+      <div class="kbadge neg">▼ Incidencia en aduana</div>
+    </div>
+    <div class="kcard green">
+      <div class="klabel">Viáticos del chofer</div>
+      <div class="kval">$1,350</div>
+      <div class="ksub">MXN · Alimentación en ruta</div>
+    </div>
+  </div>
+
+  <div class="g6040">
+    <div class="card">
+      <div class="ctitle"><span class="cdot"></span>Estructura financiera del proyecto</div>
+      <div class="csub">Distribución del monto total de venta (USD $190,412.04)</div>
+      <canvas id="cDonut" height="210"></canvas>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--accent2)"></span>Rentabilidad: antes vs. después de correcciones</div>
+      <div class="csub">Impacto de las deficiencias metodológicas en el margen bruto</div>
+      <canvas id="cBefore" height="210"></canvas>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle"><span class="cdot" style="background:var(--warn)"></span>Flujo financiero del proyecto Dos Bocas</div>
+    <div class="csub">Desglose waterfall: desde la venta hasta la utilidad neta (USD)</div>
+    <div style="margin-top:16px">
+      <div class="wfrow">
+        <div class="wflbl">💰 Venta total al comprador</div>
+        <div class="wftrack"><div class="wfbar" style="width:100%;background:var(--green)">$190,412 USD</div></div>
+        <div class="wfval" style="color:var(--green)">+$190,412</div>
+      </div>
+      <div class="wfrow">
+        <div class="wflbl">📦 Materia prima CIF (China)</div>
+        <div class="wftrack"><div class="wfbar" style="width:89%;background:var(--danger)">$169,489 USD</div></div>
+        <div class="wfval" style="color:var(--danger)">−$169,489</div>
+      </div>
+      <div class="wfrow">
+        <div class="wflbl">🏭 Almacenaje extraordinario</div>
+        <div class="wftrack"><div class="wfbar" style="width:2.5%;background:var(--warn)">$4,210</div></div>
+        <div class="wfval" style="color:var(--warn)">−$4,210</div>
+      </div>
+      <div class="wfrow">
+        <div class="wflbl">🚛 Flete + viáticos entrega</div>
+        <div class="wftrack"><div class="wfbar" style="width:1.2%;background:var(--warn)">$1,218</div></div>
+        <div class="wfval" style="color:var(--warn)">−$1,218</div>
+      </div>
+      <div class="wfrow">
+        <div class="wflbl" style="font-weight:600;color:var(--accent)">✅ Utilidad neta estimada</div>
+        <div class="wftrack"><div class="wfbar" style="width:15%;background:var(--accent);color:#000">≈ $28,562 USD</div></div>
+        <div class="wfval" style="color:var(--accent);font-weight:700">≈ +$28,562</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ TAB: COSTOS ══ -->
+<section id="costos" class="sec">
+  <div class="card" style="margin-bottom:18px">
+    <div class="ctitle"><span class="cdot" style="background:var(--warn)"></span>Tipo de cambio activo</div>
+    <div class="csub">Selecciona el tipo de cambio para conversión USD → MXN</div>
+    <div class="tc-row">
+      <button class="tc-btn on" onclick="setTC(17.15,this)" id="tcBtn1">FIX Banxico · $17.15</button>
+      <button class="tc-btn" onclick="setTC(16.80,this)">TC Operación original · $16.80</button>
+      <button class="tc-btn" onclick="setTC(18.50,this)">TC actual estimado · $18.50</button>
+      <button class="tc-btn" onclick="setTC(20.00,this)">Escenario alto · $20.00</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:11px;color:var(--label)">TC personalizado:</span>
+      <input type="number" id="tcCustom" step="0.01" min="10" max="30" value="17.15"
+        style="width:100px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:5px 8px;font-size:12px;font-family:'Courier New',monospace"
+        oninput="setTCCustom(this.value)">
+      <span style="font-size:12px;color:var(--label)">MXN por USD</span>
+      <span style="font-size:12px;color:var(--accent);font-family:'Courier New',monospace" id="tcResultado">Almacenaje en MXN: $72,302</span>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--warn)"></span>Gastos logísticos por rubro</div>
+      <div class="csub">Conceptos identificados (estimados USD)</div>
+      <div style="margin-top:10px">
+        <div class="prow"><div class="plabel"><span>Materia prima (CIF · China)</span><span>$169,489</span></div><div class="ptrack"><div class="pfill" style="width:100%;background:var(--accent2)"></div></div></div>
+        <div class="prow"><div class="plabel"><span>Almacenaje extraordinario (aduana)</span><span id="almUSD">~$4,210</span></div><div class="ptrack"><div class="pfill" style="width:2.5%;background:var(--danger)"></div></div></div>
+        <div class="prow"><div class="plabel"><span>Despacho aduanal y agente</span><span>~$2,800</span></div><div class="ptrack"><div class="pfill" style="width:1.7%;background:var(--warn)"></div></div></div>
+        <div class="prow"><div class="plabel"><span>Flete nacional (entrega)</span><span id="fleteUSD">~$1,150</span></div><div class="ptrack"><div class="pfill" style="width:.7%;background:var(--accent)"></div></div></div>
+        <div class="prow"><div class="plabel"><span>Demoras y maniobras en puerto</span><span>~$980</span></div><div class="ptrack"><div class="pfill" style="width:.6%;background:var(--purple)"></div></div></div>
+        <div class="prow"><div class="plabel"><span>Gastos collet y contenedores</span><span>~$610</span></div><div class="ptrack"><div class="pfill" style="width:.4%;background:var(--green)"></div></div></div>
+        <div class="prow"><div class="plabel"><span>Viáticos del chofer</span><span id="viaticosUSD">~$72</span></div><div class="ptrack"><div class="pfill" style="width:.05%;background:var(--muted)"></div></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--purple)"></span>Composición del costo logístico</div>
+      <div class="csub">Distribución porcentual de todos los gastos</div>
+      <canvas id="cCostos" height="250"></canvas>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--danger)"></span>Conceptos omitidos frecuentemente en prorrateo</div>
+      <div class="csub">Facturas que generaban subestimación del costo real</div>
+      <div style="margin-top:12px">
+        <div class="prow"><div class="plabel"><span>🧼 Lavado de contenedor</span><span style="color:var(--danger)">Omitido</span></div><div class="ptrack"><div class="pfill" style="width:100%;background:var(--danger)"></div></div></div>
+        <div class="prow"><div class="plabel"><span>🚛 Gastos del chofer (casetas, esperas)</span><span style="color:var(--danger)">Omitido</span></div><div class="ptrack"><div class="pfill" style="width:100%;background:var(--danger)"></div></div></div>
+        <div class="prow"><div class="plabel"><span>📋 Gastos complementarios del agente aduanal</span><span style="color:var(--warn)">Parcial</span></div><div class="ptrack"><div class="pfill" style="width:60%;background:var(--warn)"></div></div></div>
+        <div class="prow"><div class="plabel"><span>🚢 Recargos de la naviera (BAF, PSS, B/L)</span><span style="color:var(--warn)">Parcial</span></div><div class="ptrack"><div class="pfill" style="width:50%;background:var(--warn)"></div></div></div>
+        <div class="prow"><div class="plabel"><span>📦 Gastos generales del importador</span><span style="color:var(--danger)">Omitido</span></div><div class="ptrack"><div class="pfill" style="width:100%;background:var(--danger)"></div></div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--green)"></span>Evolución de costos acumulados vs. venta</div>
+      <div class="csub">Comportamiento durante las 4 remesas (Mayo–Oct 2023)</div>
+      <canvas id="cLinea" height="220"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- ══ TAB: RUTAS ══ -->
+<section id="rutas" class="sec">
+  <div class="card" style="margin-bottom:18px">
+    <div class="ctitle"><span class="cdot" style="background:var(--accent2)"></span>Selector de rutas logísticas</div>
+    <div class="csub">Selecciona una ruta para ver su detalle y costos asociados</div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+      <button class="tc-btn on" onclick="setRuta('principal',this)">🌊 Ruta Principal — China → México</button>
+      <button class="tc-btn" onclick="setRuta('terrestre',this)">🚛 Ruta Terrestre — Xicotepec → CDMX</button>
+      <button class="tc-btn" onclick="setRuta('final',this)">🏭 Ruta Final — CDMX → Dos Bocas</button>
+    </div>
+
+    <div id="rutaPrincipal">
+      <div class="krow k3" style="margin-bottom:16px">
+        <div class="kcard blue"><div class="klabel">Origen</div><div class="kval" style="font-size:16px">China 🇨🇳</div><div class="ksub">Foshan, Guangdong / Tianjin</div></div>
+        <div class="kcard teal"><div class="klabel">Medio de transporte</div><div class="kval" style="font-size:15px">Marítimo</div><div class="ksub">Contenedor completo (FCL)</div></div>
+        <div class="kcard amber"><div class="klabel">Incoterm</div><div class="kval">CIF</div><div class="ksub">Cost, Insurance & Freight</div></div>
+      </div>
+      <div class="ruta-container">
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--accent2)"></div><div class="ruta-label">Puerto de origen — China (Shanghái / Tianjin)</div><div class="ruta-sub">Carga del contenedor · Documentación de exportación</div><div class="ruta-cost" style="color:var(--accent2)">Incluido en precio CIF del proveedor</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--purple)"></div><div class="ruta-label">Tránsito marítimo internacional</div><div class="ruta-sub">~25-35 días de navegación · Pacífico o Atlántico</div><div class="ruta-cost" style="color:var(--purple)">Flete marítimo: incluido en CIF · Recargos BAF/PSS adicionales</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--warn)"></div><div class="ruta-label">Puerto de Veracruz — México 🇲🇽</div><div class="ruta-sub">Llegada del contenedor · Proceso de despacho aduanal</div><div class="ruta-cost" style="color:var(--warn)">Derechos de importación + Agente aduanal + Maniobras + Lavado de contenedor</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--danger)"></div><div class="ruta-label">Almacenaje en aduana (incidencia)</div><div class="ruta-sub">Tiempo de permanencia superior al planificado</div><div class="ruta-cost" style="color:var(--danger)">Costo extraordinario: ~$80,000 MXN</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--accent)"></div><div class="ruta-label">Instalaciones Grupo CIPSA — Xicotepec de Juárez, Puebla</div><div class="ruta-sub">Recepción, inspección y preparación del material</div><div class="ruta-cost" style="color:var(--accent)">Flete terrestre: Veracruz → Puebla</div></div>
+      </div>
+    </div>
+
+    <div id="rutaTerrestre" style="display:none">
+      <div class="krow k3" style="margin-bottom:16px">
+        <div class="kcard blue"><div class="klabel">Origen</div><div class="kval" style="font-size:14px">Xicotepec, Pue.</div><div class="ksub">Instalaciones Grupo CIPSA</div></div>
+        <div class="kcard teal"><div class="klabel">Destino</div><div class="kval" style="font-size:14px">Tlalnepantla, CDMX</div><div class="ksub">Instalaciones Comprador Intermedio</div></div>
+        <div class="kcard amber"><div class="klabel">Costo total</div><div class="kval">$21,628</div><div class="ksub">MXN · 4 viajes</div></div>
+      </div>
+      <div class="ruta-container">
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--accent)"></div><div class="ruta-label">Salida — Xicotepec de Juárez, Puebla</div><div class="ruta-sub">Carga del material en instalaciones de Grupo CIPSA</div><div class="ruta-cost" style="color:var(--accent)">4 remesas: May / Jun-Jul / Ago-Sep / Oct 2023</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--warn)"></div><div class="ruta-label">Autopista México-Tuxpan (casetas)</div><div class="ruta-sub">~180 km · Incluye casetas de peaje</div><div class="ruta-cost" style="color:var(--warn)">Gastos de casetas incluidos en el costo de flete</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--purple)"></div><div class="ruta-label">CDMX — Zona Metropolitana</div><div class="ruta-sub">Entrada a la Ciudad de México</div><div class="ruta-cost" style="color:var(--purple)">Viáticos del chofer: $1,350 MXN total (comida)</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--green)"></div><div class="ruta-label">Llegada — Tlalnepantla, Estado de México</div><div class="ruta-sub">Entrega al Comprador Intermedio · Sin imprevistos</div><div class="ruta-cost" style="color:var(--green)">Responsabilidad del flete: Comprador Intermedio ✓</div></div>
+      </div>
+    </div>
+
+    <div id="rutaFinal" style="display:none">
+      <div class="krow k3" style="margin-bottom:16px">
+        <div class="kcard blue"><div class="klabel">Origen</div><div class="kval" style="font-size:14px">Tlalnepantla, CDMX</div><div class="ksub">Comprador Intermedio</div></div>
+        <div class="kcard teal"><div class="klabel">Destino final</div><div class="kval" style="font-size:14px">Dos Bocas, Tab.</div><div class="ksub">Refinería Olmeca (PEMEX)</div></div>
+        <div class="kcard green"><div class="klabel">Responsable logística</div><div class="kval" style="font-size:14px">Comprador</div><div class="ksub">A cargo del intermediario</div></div>
+      </div>
+      <div class="ruta-container">
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--accent2)"></div><div class="ruta-label">Tlalnepantla — Instalaciones del Comprador Intermedio</div><div class="ruta-sub">Recepción, revisión de calidad y consolidación del material</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--warn)"></div><div class="ruta-label">Transporte a Tabasco (~900 km)</div><div class="ruta-sub">Carretera México - Veracruz - Villahermosa - Paraíso</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--accent)"></div><div class="ruta-label">Refinería Olmeca — Dos Bocas, Paraíso, Tabasco</div><div class="ruta-sub">Instalación de tubería y conexiones en sistemas de barandales</div><div class="ruta-cost" style="color:var(--accent)">Etapa final del proyecto PEMEX · 2023</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle"><span class="cdot" style="background:var(--green)"></span>Costos comparativos por ruta</div>
+    <div class="csub">Comparativo de gastos por segmento logístico</div>
+    <canvas id="cRutas" height="180"></canvas>
+  </div>
+</section>
+
+<!-- ══ TAB: REMESAS ══ -->
+<section id="remesas" class="sec">
+  <div class="krow k4">
+    <div class="kcard teal"><div class="klabel">Total remesas</div><div class="kval">4</div><div class="ksub">Mayo – Octubre 2023</div></div>
+    <div class="kcard blue"><div class="klabel">Ruta de entrega</div><div class="kval" style="font-size:15px">Xicotepec → CDMX</div><div class="ksub">Puebla → Tlalnepantla, CDMX</div></div>
+    <div class="kcard green"><div class="klabel">Responsable del flete</div><div class="kval" style="font-size:14px">Comprador</div><div class="ksub">Costo logístico cerrado</div></div>
+    <div class="kcard amber"><div class="klabel">Imprevistos en transporte</div><div class="kval">$0</div><div class="ksub">Operación totalmente planeada</div></div>
+  </div>
+  <div class="card" style="margin-bottom:18px">
+    <div class="ctitle"><span class="cdot"></span>Detalle de las 4 remesas de entrega</div>
+    <div class="csub">Programación de entregas al Comprador Intermedio · Tlalnepantla, Estado de México</div>
+    <table class="tbl" style="margin-top:12px">
+      <thead><tr><th>Remesa</th><th>Mes</th><th>Productos principales</th><th>Flete (MXN)</th><th>Viáticos (MXN)</th><th>Estatus</th></tr></thead>
+      <tbody>
+        <tr><td><span class="pill info">R-01</span></td><td>Mayo 2023</td><td>Tubería 2" · Clips para cristal</td><td class="mono">$5,800</td><td class="mono">$338</td><td><span class="pill ok">Entregada</span></td></tr>
+        <tr><td><span class="pill info">R-02</span></td><td>Jun–Jul 2023</td><td>Tubería 1½" · Bridas · Chapetones</td><td class="mono">$5,200</td><td class="mono">$338</td><td><span class="pill ok">Entregada</span></td></tr>
+        <tr><td><span class="pill info">R-03</span></td><td>Ago–Sep 2023</td><td>Tubería ¾" y ½" · Soportes</td><td class="mono">$6,127</td><td class="mono">$337</td><td><span class="pill ok">Entregada</span></td></tr>
+        <tr><td><span class="pill info">R-04</span></td><td>Octubre 2023</td><td>Tapones · Soportes pasamanos · Complementos</td><td class="mono">$4,500</td><td class="mono">$337</td><td><span class="pill ok">Entregada</span></td></tr>
+        <tr style="background:rgba(0,201,167,.05)"><td colspan="3" style="font-weight:600;color:var(--accent)">TOTALES</td><td class="mono" style="font-weight:700;color:var(--accent)">$21,627</td><td class="mono" style="font-weight:700;color:var(--accent)">$1,350</td><td></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="g2">
+    <div class="card"><div class="ctitle"><span class="cdot" style="background:var(--accent2)"></span>Flete por remesa (MXN)</div><div class="csub">Gasto de transporte por cada entrega</div><canvas id="cRemesas" height="220"></canvas></div>
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--green)"></span>Cronograma de entregas</div>
+      <div class="csub">Línea de tiempo Mayo – Octubre 2023</div>
+      <div style="margin-top:16px" class="ruta-container">
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--accent)"></div><div class="ruta-label">Remesa 1 — Mayo 2023</div><div class="ruta-sub">Tubería 2" (1,830 m) + Clips para cristal (2,500 pzas)</div><div class="ruta-cost" style="color:var(--green)">✓ Entregada · Flete: $5,800 MXN</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--accent2)"></div><div class="ruta-label">Remesa 2 — Jun–Jul 2023</div><div class="ruta-sub">Tubería 1½" (610 m) + Bridas y Chapetones (900 c/u)</div><div class="ruta-cost" style="color:var(--green)">✓ Entregada · Flete: $5,200 MXN</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--purple)"></div><div class="ruta-label">Remesa 3 — Ago–Sep 2023</div><div class="ruta-sub">Tubería ¾" y ½" (7,320 m) + Soportes (2,700 c/u)</div><div class="ruta-cost" style="color:var(--green)">✓ Entregada · Flete: $6,127 MXN</div></div>
+        <div class="ruta-stop"><div class="ruta-dot" style="background:var(--warn)"></div><div class="ruta-label">Remesa 4 — Octubre 2023</div><div class="ruta-sub">Tapones, Soportes pasamanos (100 c/u) + Complementos</div><div class="ruta-cost" style="color:var(--green)">✓ Entregada · Flete: $4,500 MXN</div></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ TAB: DEFICIENCIAS ══ -->
+<section id="deficiencias" class="sec">
+  <div style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:14px;padding-bottom:8px;border-bottom:1px solid var(--border)">Selecciona los errores para ver su impacto en tiempo real</div>
+
+  <div class="err-toggle">
+    <button class="etbtn r" id="err1" onclick="toggleErr(1)">① Omisión de facturas anexas</button>
+    <button class="etbtn a" id="err2" onclick="toggleErr(2)">② Tipo de cambio incorrecto</button>
+    <button class="etbtn b" id="err3" onclick="toggleErr(3)">③ SAP con IVA en base</button>
+    <button class="etbtn" onclick="toggleErrAll()">🚨 Activar todos</button>
+    <button class="etbtn" onclick="clearErrs()">✓ Limpiar todos</button>
+  </div>
+
+  <div class="err-result" id="errResult">
+    <div id="errResText"></div>
+  </div>
+
+  <div class="defgrid">
+    <div class="defcard red">
+      <div class="dftitle" style="color:var(--danger)">① Omisión de facturas anexas</div>
+      <div class="dfbody">Facturas NO incluidas en el prorrateo:<br><br>• Lavado de contenedor<br>• Gastos del chofer (viáticos, casetas, esperas)<br>• Gastos complementarios del agente aduanal<br>• Recargos de la naviera (BAF, PSS, B/L fee)<br>• Gastos generales del importador</div>
+      <div class="dfimpact">Efecto: <span>Costo MP subestimado → margen inflado</span></div>
+    </div>
+    <div class="defcard amber">
+      <div class="dftitle" style="color:var(--warn)">② Tipo de cambio incorrecto</div>
+      <div class="dfbody">Se usó TC <strong>inferior al FIX</strong> del Banco de México.<br><br>Al convertir USD → MXN con TC menor al oficial, los costos logísticos denominados en dólares quedaban subvaluados en el registro contable.<br><br><strong>Corrección:</strong> Uso obligatorio del tipo de cambio FIX publicado en el DOF en la fecha de cada operación.</div>
+      <div class="dfimpact">Efecto: <span>Costos USD subvaluados → rentabilidad aparente mayor</span></div>
+    </div>
+    <div class="defcard blue">
+      <div class="dftitle" style="color:var(--accent2)">③ Configuración incorrecta en SAP</div>
+      <div class="dfbody">SAP tomaba el <strong>total con IVA</strong> como base del prorrateo en lugar del <strong>subtotal sin IVA</strong>.<br><br>El IVA (16%) es acreditable ante el SAT — no es un costo real. Su inclusión inflaba artificialmente el costo unitario de la MP y generaba ajustes manuales posteriores.<br><br><strong>Corrección:</strong> Reconfiguración del campo base en SAP.</div>
+      <div class="dfimpact">Efecto: <span>Sobrecosteo artificial → ajustes manuales en SAP</span></div>
+    </div>
+  </div>
+
+  <div class="g2">
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--danger)"></span>Impacto en margen bruto: antes vs. después</div>
+      <div class="csub">Comparativo de indicadores con y sin deficiencias metodológicas</div>
+      <canvas id="cImpacto" height="230"></canvas>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--green)"></span>Acciones correctivas implementadas</div>
+      <div class="csub">Mejoras aplicadas durante la estadía profesional</div>
+      <div style="display:flex;flex-direction:column;gap:12px;margin-top:14px">
+        <div style="background:var(--panel2);border-radius:7px;padding:12px 14px;border-left:3px solid var(--green)"><div style="font-size:11px;font-weight:600;margin-bottom:3px">✅ Checklist de prorrateo</div><div style="font-size:10px;color:var(--muted)">Listado obligatorio de facturas y conceptos logísticos a verificar antes de cada prorrateo, garantizando que ningún gasto quede fuera.</div></div>
+        <div style="background:var(--panel2);border-radius:7px;padding:12px 14px;border-left:3px solid var(--warn)"><div style="font-size:11px;font-weight:600;margin-bottom:3px">✅ Política tipo de cambio FIX</div><div style="font-size:10px;color:var(--muted)">Uso exclusivo y obligatorio del tipo de cambio FIX del Banco de México (DOF) para todas las conversiones USD→MXN.</div></div>
+        <div style="background:var(--panel2);border-radius:7px;padding:12px 14px;border-left:3px solid var(--accent2)"><div style="font-size:11px;font-weight:600;margin-bottom:3px">✅ Corrección en SAP</div><div style="font-size:10px;color:var(--muted)">Reconfiguración del módulo para usar subtotal sin IVA como base del prorrateo, eliminando la sobreasignación artificial.</div></div>
+        <div style="background:var(--panel2);border-radius:7px;padding:12px 14px;border-left:3px solid var(--accent)"><div style="font-size:11px;font-weight:600;margin-bottom:3px">✅ Dashboard financiero (este tablero)</div><div style="font-size:10px;color:var(--muted)">Herramienta de mayor impacto real: visibilidad financiera en tiempo real por proyecto para la toma de decisiones directivas.</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="ctitle"><span class="cdot" style="background:var(--purple)"></span>Comparativo de indicadores clave</div>
+    <div class="csub">Distorsión generada por las tres deficiencias metodológicas identificadas</div>
+    <table class="tbl" style="margin-top:12px">
+      <thead><tr><th>Indicador financiero</th><th>Con deficiencias (original)</th><th>Después de correcciones</th><th>Diferencia</th></tr></thead>
+      <tbody>
+        <tr><td>Costo logístico como % del costo total</td><td class="mono" style="color:var(--danger)">~24%</td><td class="mono" style="color:var(--green)">~22%</td><td class="mono">−2 pp</td></tr>
+        <tr><td>Margen bruto estimado del proyecto</td><td class="mono" style="color:var(--danger)">~16%</td><td class="mono" style="color:var(--green)">~18%</td><td class="mono">+2 pp</td></tr>
+        <tr><td>Variación de costos vs. presupuesto</td><td style="color:var(--danger)">+8% sobrecosto aparente</td><td style="color:var(--green)">Dentro del presupuesto</td><td class="mono">−8 pp</td></tr>
+        <tr><td>Exactitud del costo unitario de MP</td><td style="color:var(--danger)">Distorsionada (IVA incluido + gastos omitidos)</td><td style="color:var(--green)">Precisa (subtotal sin IVA + facturas completas)</td><td>—</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- ══ TAB: PRODUCTOS ══ -->
+<section id="productos" class="sec">
+  <div class="krow k3">
+    <div class="kcard teal"><div class="klabel">Metros lineales de tubería</div><div class="kval">9,760</div><div class="ksub">3 calibres · Especificación A-554 Cal-16</div></div>
+    <div class="kcard blue"><div class="klabel">Piezas de accesorios</div><div class="kval">~10,200</div><div class="ksub">Clips, soportes, bridas, chapetones, tapones</div></div>
+    <div class="kcard purple"><div class="klabel">Familias de producto</div><div class="kval">9</div><div class="ksub">Tubería + accesorios para barandal</div></div>
+  </div>
+  <div class="g6040">
+    <div class="card">
+      <div class="ctitle"><span class="cdot"></span>Catálogo de productos suministrados</div>
+      <div class="csub">Tubería y conexiones de acero inoxidable para barandales · Refinería Dos Bocas 2023</div>
+      <table class="tbl" style="margin-top:12px">
+        <thead><tr><th>#</th><th>Producto</th><th>Especificación</th><th>Cantidad</th><th>Unidad</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><td>Tubería 2"</td><td>A-554 Cal-16 · Inoxidable</td><td class="mono">1,830</td><td>m lineales</td></tr>
+          <tr><td>2</td><td>Tubería 1½"</td><td>A-554 Cal-16 · Inoxidable</td><td class="mono">610</td><td>m lineales</td></tr>
+          <tr><td>3</td><td>Tubería ¾" y ½"</td><td>A-554 Cal-16 · Inoxidable</td><td class="mono">7,320</td><td>m lineales</td></tr>
+          <tr><td>4</td><td>Clips para cristal</td><td>Accesorio de barandal</td><td class="mono">2,500</td><td>piezas</td></tr>
+          <tr><td>5</td><td>Soportes p/tubería ¾" y ½"</td><td>Accesorio de barandal</td><td class="mono">2,700 c/u</td><td>piezas</td></tr>
+          <tr><td>6</td><td>Bridas p/barandal 2" y 1½"</td><td>Accesorio de barandal</td><td class="mono">900 c/u</td><td>piezas</td></tr>
+          <tr><td>7</td><td>Chapetones p/barandal 2" y 1½"</td><td>Accesorio de barandal</td><td class="mono">900 c/u</td><td>piezas</td></tr>
+          <tr><td>8</td><td>Tapones p/barandal 2" y 1½"</td><td>Accesorio de barandal</td><td class="mono">100 c/u</td><td>piezas</td></tr>
+          <tr><td>9</td><td>Soportes p/pasamanos 2" y 1½"</td><td>Accesorio de barandal</td><td class="mono">100 c/u</td><td>piezas</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <div class="ctitle"><span class="cdot" style="background:var(--accent2)"></span>Tubería por calibre (m lineales)</div>
+      <div class="csub">Distribución porcentual de los 9,760 metros totales</div>
+      <canvas id="cProductos" height="200"></canvas>
+      <div style="margin-top:18px">
+        <div class="ctitle"><span class="cdot" style="background:var(--purple)"></span>Cadena de suministro</div>
+        <div style="margin-top:10px;display:flex;flex-direction:column;gap:7px;font-size:11px">
+          <div style="color:var(--label)">🇨🇳 <span style="color:var(--accent2);font-weight:600">China</span> → Transporte marítimo FCL → Puerto Veracruz</div>
+          <div style="color:var(--label)">Puerto → <span style="color:var(--warn);font-weight:600">Aduana</span> → Flete terrestre → Xicotepec, Puebla</div>
+          <div style="color:var(--label)">Xicotepec → <span style="color:var(--accent2);font-weight:600">4 remesas</span> → Tlalnepantla, CDMX</div>
+          <div style="color:var(--label)">Tlalnepantla → <span style="color:var(--green);font-weight:600">Refinería Olmeca</span>, Dos Bocas, Tabasco</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══ TAB: GALERÍA ══ -->
+<section id="galeria" class="sec">
+  <div class="card" style="margin-bottom:18px">
+    <div class="ctitle"><span class="cdot" style="background:var(--purple)"></span>Galería de imágenes del proyecto</div>
+    <div class="csub">Sube fotografías del proyecto, productos, rutas o instalaciones. Haz clic en cualquier recuadro para agregar una imagen.</div>
+    <div class="img-grid" id="imgGrid"></div>
+    <div style="margin-top:14px;display:flex;gap:10px">
+      <button class="sbtn" onclick="addImgSlot()">+ Agregar espacio</button>
+      <button class="sbtn" style="background:var(--panel2);border:1px solid var(--border);color:var(--label)" onclick="clearImgs()">Limpiar galería</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle"><span class="cdot" style="background:var(--accent2)"></span>Etiquetas de imágenes</div>
+    <div class="csub">Las imágenes se organizan con las siguientes categorías</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <span class="pill ok">Producto</span>
+      <span class="pill info">Instalación</span>
+      <span class="pill warn">Ruta / Transporte</span>
+      <span class="pill red">Incidencia</span>
+      <span class="pill" style="background:rgba(139,92,246,.15);color:var(--purple)">Aduana</span>
+      <span class="pill" style="background:rgba(0,201,167,.15);color:var(--accent)">Refinería</span>
+    </div>
+  </div>
+</section>
+
+<!-- ══ TAB: SIMULADOR ══ -->
+<section id="simulador" class="sec">
+  <p style="font-size:12px;color:var(--muted);margin-bottom:16px">Ajusta los parámetros del proyecto para simular diferentes escenarios y ver el impacto en tiempo real en la rentabilidad.</p>
+  <div class="sim-section">
+    <div class="sim-grid">
+      <div>
+        <div class="sfield"><label>Venta total al comprador (USD)</label><input type="number" id="sVenta" value="190412" min="1000" step="1000"></div>
+        <div class="sfield"><label>Costo materia prima puesta en planta (USD)</label><input type="number" id="sMateria" value="169489" min="1000" step="1000"></div>
+        <div class="sfield"><label>Almacenaje extraordinario (USD)</label><input type="number" id="sAlmacen" value="4210" min="0" step="100"></div>
+        <div class="sfield"><label>Otros gastos logísticos (USD)</label><input type="number" id="sOtros" value="1290" min="0" step="100"></div>
+        <div class="sfield"><label>Tipo de cambio USD → MXN</label><input type="number" id="sTC" value="17.15" min="10" max="30" step="0.01"></div>
+      </div>
+      <div>
+        <div class="sfield">
+          <label>% Costos logísticos objetivo (%)</label>
+          <input type="range" id="sPctLog" min="5" max="40" value="15" step="1" oninput="document.getElementById('sPctLogVal').textContent=this.value+'%'">
+          <div class="rval" id="sPctLogVal">15%</div>
+        </div>
+        <div class="sfield"><label>Escenario de prorrateo</label>
+          <select id="sEscenario">
+            <option value="0">✅ Sin errores (checklist completo)</option>
+            <option value="0.03">⚠️ Omisión de facturas (~+3% al costo)</option>
+            <option value="0.016">⚠️ IVA en base SAP (~+1.6% al costo)</option>
+            <option value="0.02">⚠️ Tipo de cambio incorrecto (~+2% al costo)</option>
+            <option value="0.065">🚨 Todas las deficiencias combinadas</option>
+          </select>
+        </div>
+        <div class="sfield"><label>Nombre del escenario (opcional)</label><input type="text" id="sNombre" placeholder="Ej. Proyecto Dos Bocas Q2 2024" style="font-family:inherit"></div>
+        <div style="margin-top:18px;display:flex;gap:10px">
+          <button class="sbtn" onclick="calcular()">▶ Calcular escenario</button>
+          <button class="sbtn" style="background:var(--panel2);border:1px solid var(--border);color:var(--label)" onclick="resetSim()">↺ Restablecer valores</button>
+        </div>
+      </div>
+    </div>
+    <div class="sresults" id="sResults">
+      <div class="sbox"><div class="sv" id="rUtilidad" style="color:var(--green)">—</div><div class="sl">Utilidad neta (USD)</div></div>
+      <div class="sbox"><div class="sv" id="rMargen" style="color:var(--accent)">—</div><div class="sl">Margen de utilidad (%)</div></div>
+      <div class="sbox"><div class="sv" id="rCostoLog" style="color:var(--warn)">—</div><div class="sl">Costo total logístico (USD)</div></div>
+      <div class="sbox"><div class="sv" id="rPctLog" style="color:var(--accent2)">—</div><div class="sl">% Costos log. / venta</div></div>
+      <div class="sbox"><div class="sv" id="rUtMXN" style="color:var(--green)">—</div><div class="sl">Utilidad en MXN</div></div>
+      <div class="sbox"><div class="sv" id="rDiag" style="font-size:15px">—</div><div class="sl">Diagnóstico</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle"><span class="cdot" style="background:var(--purple)"></span>Comparador de 5 escenarios</div>
+    <div class="csub">Impacto de cada deficiencia metodológica sobre la utilidad del proyecto</div>
+    <canvas id="cSim" height="190"></canvas>
+  </div>
+</section>
+
+<!-- ══ TAB: PROYECTOS ══ -->
+<section id="proyectos" class="sec">
+  <div class="card" style="margin-bottom:18px">
+    <div class="ctitle"><span class="cdot" style="background:var(--accent2)"></span>Gestor de proyectos</div>
+    <div class="csub">Este simulador puede usarse para distintos proyectos. Agrega, renombra o elimina proyectos desde aquí.</div>
+    <div class="proj-selector" id="projSelector"></div>
+    <div style="display:flex;gap:10px;align-items:center;margin-top:10px">
+      <input type="text" id="newProjInput" placeholder="Nombre del nuevo proyecto..." style="background:var(--panel2);border:1px solid var(--border);border-radius:7px;color:var(--text);padding:7px 12px;font-size:12px;font-family:inherit;width:280px;outline:none">
+      <button class="sbtn" onclick="addProject()">+ Agregar proyecto</button>
+    </div>
+  </div>
+  <div class="card" style="margin-bottom:18px">
+    <div class="ctitle"><span class="cdot" style="background:var(--green)"></span>Datos del proyecto activo</div>
+    <div class="csub">Edita los datos financieros del proyecto seleccionado. Los cambios se reflejan en todo el tablero.</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:14px">
+      <div class="sfield"><label>Nombre del proyecto</label><input type="text" id="pNombre" value="Grupo CIPSA — Refinería Dos Bocas" style="font-family:inherit" oninput="updateProjData()"></div>
+      <div class="sfield"><label>Período</label><input type="text" id="pPeriodo" value="Mayo – Octubre 2023" style="font-family:inherit" oninput="updateProjData()"></div>
+      <div class="sfield"><label>Cliente / Comprador</label><input type="text" id="pCliente" value="Comprador Intermedio — Tlalnepantla, CDMX" style="font-family:inherit" oninput="updateProjData()"></div>
+      <div class="sfield"><label>Venta total (USD)</label><input type="number" id="pVenta" value="190412" oninput="updateProjData()"></div>
+      <div class="sfield"><label>Costo materia prima (USD)</label><input type="number" id="pCostoMP" value="169489" oninput="updateProjData()"></div>
+      <div class="sfield"><label>Utilidad obtenida (%)</label><input type="number" id="pUtilidad" value="15" step="0.1" oninput="updateProjData()"></div>
+      <div class="sfield"><label>Costos logísticos (%)</label><input type="number" id="pCostLog" value="15" step="0.1" oninput="updateProjData()"></div>
+      <div class="sfield"><label>Remesas / entregas</label><input type="number" id="pRemesas" value="4" oninput="updateProjData()"></div>
+      <div class="sfield"><label>Origen materia prima</label><input type="text" id="pOrigen" value="China — Marítimo CIF" style="font-family:inherit" oninput="updateProjData()"></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="ctitle"><span class="cdot" style="background:var(--warn)"></span>Comparativo de proyectos</div>
+    <div class="csub">Resumen de todos los proyectos registrados</div>
+    <table class="tbl" style="margin-top:12px" id="projTable">
+      <thead><tr><th>Proyecto</th><th>Período</th><th>Venta (USD)</th><th>Utilidad (%)</th><th>Costo Log. (%)</th><th>Remesas</th></tr></thead>
+      <tbody id="projTableBody"></tbody>
+    </table>
+  </div>
+</section>
+
+</main>
+
+<div class="footer">
+  Tablero de Indicadores Financieros · Conexiones Inoxidables de Puebla S.A. de C.V. (Grupo CIPSA) ·
+  Proyecto Refinería Olmeca, Dos Bocas, Tabasco · Estadía Profesional 2025 ·
+  Universidad Tecnológica de Xicotepec de Juárez
+</div>
+
+<script>
+Chart.defaults.color='#6B7B94';
+Chart.defaults.borderColor='#1E2D45';
+Chart.defaults.font.family='Segoe UI,sans-serif';
+
+function a(hex,op){const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return `rgba(${r},${g},${b},${op})`}
+const C={teal:'#00C9A7',blue:'#3B82F6',amber:'#F59E0B',danger:'#EF4444',green:'#10B981',purple:'#8B5CF6',muted:'#475569'};
+
+function showTab(id,btn){
+  document.querySelectorAll('.sec').forEach(s=>s.classList.remove('on'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('on'));
+  document.getElementById(id).classList.add('on');
+  btn.classList.add('on');
+  if(id==='costos')renderCostos();
+  if(id==='remesas')renderRemesas();
+  if(id==='deficiencias')renderDef();
+  if(id==='productos')renderProd();
+  if(id==='simulador')renderSim();
+  if(id==='galeria')initGallery();
+  if(id==='proyectos')renderProjects();
+}
+
+/* ── RESUMEN CHARTS ── */
+new Chart(document.getElementById('cDonut'),{type:'doughnut',data:{labels:['Materia prima (CIF)','Costos logísticos adicionales','Utilidad neta'],datasets:[{data:[169489,19923,20000],backgroundColor:[a(C.blue,.85),a(C.amber,.85),a(C.teal,.85)],borderColor:'#111827',borderWidth:3,hoverOffset:8}]},options:{responsive:true,cutout:'65%',plugins:{legend:{position:'bottom',labels:{padding:14,font:{size:11}}},tooltip:{callbacks:{label:ctx=>' $'+ctx.parsed.toLocaleString('en-US')+' USD'}}}}});
+new Chart(document.getElementById('cBefore'),{type:'bar',data:{labels:['Costo log. %','Margen bruto %','Variación vs. ppto %'],datasets:[{label:'Con deficiencias',data:[24,16,8],backgroundColor:a(C.danger,.75),borderRadius:5},{label:'Corregido',data:[22,18,0],backgroundColor:a(C.teal,.75),borderRadius:5}]},options:{responsive:true,plugins:{legend:{position:'top',labels:{font:{size:11}}}},scales:{y:{grid:{color:'#1E2D45'},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}});
+
+/* ── COSTOS CHARTS ── */
+let cosDone=false;
+function renderCostos(){
+  if(cosDone)return;cosDone=true;
+  new Chart(document.getElementById('cCostos'),{type:'pie',data:{labels:['Materia prima CIF','Almacenaje extra','Despacho aduanal','Flete nacional','Demoras/maniobras','Gastos collet','Viáticos'],datasets:[{data:[169489,4210,2800,1150,980,610,72],backgroundColor:[a(C.blue,.8),a(C.danger,.8),a(C.amber,.8),a(C.teal,.8),a(C.purple,.8),a(C.green,.8),a(C.muted,.8)],borderColor:'#111827',borderWidth:2}]},options:{responsive:true,plugins:{legend:{position:'right',labels:{font:{size:10},padding:10}},tooltip:{callbacks:{label:ctx=>' $'+ctx.parsed.toLocaleString('en-US')+' USD'}}}}});
+  new Chart(document.getElementById('cLinea'),{type:'line',data:{labels:['May','Jun','Jul','Ago','Sep','Oct'],datasets:[{label:'Costo acumulado (USD)',data:[42000,68000,95000,130000,155000,169489],borderColor:C.blue,backgroundColor:a(C.blue,.12),tension:.4,fill:true,pointRadius:4},{label:'Venta acumulada (USD)',data:[47500,76000,108000,143000,171000,190412],borderColor:C.teal,backgroundColor:a(C.teal,.08),tension:.4,fill:true,pointRadius:4}]},options:{responsive:true,plugins:{legend:{position:'top',labels:{font:{size:10}}}},scales:{y:{grid:{color:'#1E2D45'},ticks:{callback:v=>'$'+Math.round(v/1000)+'K'}},x:{grid:{display:false}}}}});
+}
+
+/* ── RUTAS CHART ── */
+let rutasDone=false;
+function setRuta(id,btn){
+  document.querySelectorAll('#rutaPrincipal,#rutaTerrestre,#rutaFinal').forEach(el=>el.style.display='none');
+  document.getElementById('ruta'+id.charAt(0).toUpperCase()+id.slice(1)).style.display='block';
+  document.querySelectorAll('.tc-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  if(!rutasDone){rutasDone=true;new Chart(document.getElementById('cRutas'),{type:'bar',data:{labels:['Marítimo int. (CIF)','Aduana y despacho','Almacenaje extra','Flete Pue→CDMX','Viáticos'],datasets:[{label:'Costo aprox. USD',data:[8200,2800,4210,1150,72],backgroundColor:[a(C.blue,.8),a(C.amber,.8),a(C.danger,.8),a(C.teal,.8),a(C.muted,.8)],borderRadius:6}]},options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{grid:{color:'#1E2D45'},ticks:{callback:v=>'$'+v.toLocaleString('en-US')}},x:{grid:{display:false}}}}})}
+}
+
+/* ── REMESAS CHART ── */
+let remDone=false;
+function renderRemesas(){if(remDone)return;remDone=true;new Chart(document.getElementById('cRemesas'),{type:'bar',data:{labels:['R-01 Mayo','R-02 Jun-Jul','R-03 Ago-Sep','R-04 Octubre'],datasets:[{label:'Flete (MXN)',data:[5800,5200,6127,4500],backgroundColor:[a(C.teal,.8),a(C.blue,.8),a(C.purple,.8),a(C.amber,.8)],borderRadius:7}]},options:{responsive:true,indexAxis:'y',plugins:{legend:{display:false}},scripts:{y:{grid:{display:false}},x:{grid:{color:'#1E2D45'},ticks:{callback:v=>'$'+v.toLocaleString('es-MX')}}},scales:{y:{grid:{display:false}},x:{grid:{color:'#1E2D45'},ticks:{callback:v=>'$'+v.toLocaleString('es-MX')}}}}})}
+
+/* ── DEFICIENCIAS ── */
+let defDone=false,errState={1:false,2:false,3:false};
+function renderDef(){if(defDone)return;defDone=true;new Chart(document.getElementById('cImpacto'),{type:'bar',data:{labels:['Margen bruto (%)','Costo log. % total','Variación vs. ppto (%)'],datasets:[{label:'Con deficiencias',data:[16,24,8],backgroundColor:a(C.danger,.7),borderRadius:5},{label:'Corregido',data:[18,22,0],backgroundColor:a(C.green,.7),borderRadius:5}]},options:{responsive:true,plugins:{legend:{position:'top',labels:{font:{size:11}}}},scales:{y:{grid:{color:'#1E2D45'},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}}}})}
+function toggleErr(n){
+  errState[n]=!errState[n];
+  const btn=document.getElementById('err'+n);
+  const cls=n===1?'r':n===2?'a':'b';
+  btn.classList.toggle('on',errState[n]);
+  btn.classList.toggle(cls,errState[n]);
+  showErrResult();
+}
+function toggleErrAll(){[1,2,3].forEach(n=>{errState[n]=true;const btn=document.getElementById('err'+n);const cls=n===1?'r':n===2?'a':'b';btn.classList.add('on',cls)});showErrResult()}
+function clearErrs(){[1,2,3].forEach(n=>{errState[n]=false;const btn=document.getElementById('err'+n);btn.classList.remove('on','r','a','b')});document.getElementById('errResult').style.display='none'}
+function showErrResult(){
+  const active=Object.entries(errState).filter(([,v])=>v);
+  if(!active.length){document.getElementById('errResult').style.display='none';return}
+  let factor=1;
+  if(errState[1])factor+=0.03;
+  if(errState[2])factor+=0.02;
+  if(errState[3])factor+=0.016;
+  const costoBase=169489+4210+1290;
+  const costoErr=costoBase*factor;
+  const utilidad=190412-costoErr;
+  const margen=(utilidad/190412*100).toFixed(1);
+  const overrun=((factor-1)*100).toFixed(1);
+  document.getElementById('errResult').style.display='block';
+  document.getElementById('errResText').innerHTML=`<strong style="color:var(--danger)">Impacto combinado de los errores seleccionados:</strong><br>
+  Incremento en costos: <span style="color:var(--danger);font-family:'Courier New',monospace">+${overrun}%</span> &nbsp;|&nbsp;
+  Costo logístico distorsionado: <span style="color:var(--danger);font-family:'Courier New',monospace">$${Math.round(costoErr).toLocaleString('en-US')} USD</span> &nbsp;|&nbsp;
+  Utilidad aparente: <span style="color:var(--warn);font-family:'Courier New',monospace">$${Math.round(utilidad).toLocaleString('en-US')} USD (${margen}%)</span><br>
+  <span style="color:var(--muted);font-size:10px">vs. utilidad real corregida: $28,562 USD (15.0%)</span>`;
+}
+
+/* ── PRODUCTOS CHART ── */
+let prodDone=false;
+function renderProd(){if(prodDone)return;prodDone=true;new Chart(document.getElementById('cProductos'),{type:'doughnut',data:{labels:['Tubería 2" (1,830 m)','Tubería 1½" (610 m)','Tubería ¾"-½" (7,320 m)'],datasets:[{data:[1830,610,7320],backgroundColor:[a(C.blue,.8),a(C.purple,.8),a(C.teal,.8)],borderColor:'#111827',borderWidth:3}]},options:{responsive:true,cutout:'55%',plugins:{legend:{position:'bottom',labels:{font:{size:11},padding:12}},tooltip:{callbacks:{label:ctx=>` ${ctx.parsed.toLocaleString('es-MX')} m (${(ctx.parsed/9760*100).toFixed(1)}%)`}}}}})}
+
+/* ── GALERÍA ── */
+let imgCount=0;
+function initGallery(){
+  const g=document.getElementById('imgGrid');
+  if(g.children.length===0){
+    for(let i=0;i<8;i++)createSlot();
+  }
+}
+function createSlot(){
+  const g=document.getElementById('imgGrid');
+  const d=document.createElement('div');
+  d.className='img-slot';
+  d.id='slot'+imgCount;
+  const idx=imgCount;
+  d.innerHTML=`<input type="file" accept="image/*" onchange="loadImg(event,${idx})">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="1.5"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>
+    <div style="font-size:10px;color:var(--muted)">Clic para agregar imagen</div>
+    <div class="overlay"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg></div>`;
+  g.appendChild(d);
+  const cap=document.createElement('div');
+  cap.className='img-caption';
+  cap.contentEditable=true;
+  cap.textContent='Escribe una descripción...';
+  cap.style.cssText='font-size:10px;color:var(--muted);margin-top:4px;outline:none;padding:2px 4px;border-radius:3px;min-height:16px';
+  cap.onfocus=()=>{if(cap.textContent==='Escribe una descripción...')cap.textContent=''};
+  cap.onblur=()=>{if(!cap.textContent.trim())cap.textContent='Escribe una descripción...'};
+  g.appendChild(cap);
+  imgCount++;
+}
+function loadImg(e,idx){
+  const f=e.target.files[0];if(!f)return;
+  const r=new FileReader();
+  r.onload=ev=>{
+    const slot=document.getElementById('slot'+idx);
+    let img=slot.querySelector('img');
+    if(!img){img=document.createElement('img');slot.appendChild(img)}
+    img.src=ev.target.result;
+    slot.querySelector('svg') && (slot.querySelector('svg').style.display='none');
+    slot.querySelectorAll('div:not(.overlay)').forEach(d=>d.style.display='none');
+  };
+  r.readAsDataURL(f);
+}
+function addImgSlot(){createSlot()}
+function clearImgs(){document.getElementById('imgGrid').innerHTML='';imgCount=0;initGallery()}
+
+/* ── TIPO CAMBIO ── */
+let tcActual=17.15;
+function setTC(val,btn){
+  tcActual=val;
+  document.getElementById('tcCustom').value=val;
+  document.querySelectorAll('.tc-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+  updateTCDisplay();
+}
+function setTCCustom(val){
+  tcActual=parseFloat(val)||17.15;
+  document.querySelectorAll('.tc-btn').forEach(b=>b.classList.remove('on'));
+  updateTCDisplay();
+}
+function updateTCDisplay(){
+  const almMXN=80000;
+  const almUSD=(almMXN/tcActual).toFixed(0);
+  const flteMXN=21628;
+  const flteUSD=(flteMXN/tcActual).toFixed(0);
+  const viatMXN=1350;
+  const viatUSD=(viatMXN/tcActual).toFixed(0);
+  document.getElementById('tcResultado').textContent=`Almacenaje: $${parseInt(almUSD).toLocaleString('en-US')} USD · Flete: $${parseInt(flteUSD).toLocaleString('en-US')} USD`;
+  document.getElementById('almUSD').textContent=`~$${parseInt(almUSD).toLocaleString('en-US')}`;
+  document.getElementById('fleteUSD').textContent=`~$${parseInt(flteUSD).toLocaleString('en-US')}`;
+  document.getElementById('viaticosUSD').textContent=`~$${parseInt(viatUSD).toLocaleString('en-US')}`;
+}
+
+/* ── SIMULADOR ── */
+let simDone=false,simChart;
+function renderSim(){
+  if(simDone)return;simDone=true;
+  simChart=new Chart(document.getElementById('cSim'),{type:'bar',data:{labels:['Sin errores','Omisión facturas','IVA en SAP','TC incorrecto','Todos los errores'],datasets:[{label:'Utilidad neta (USD)',data:[28562,22961,25529,23803,14213],backgroundColor:[a(C.teal,.8),a(C.amber,.7),a(C.amber,.7),a(C.amber,.7),a(C.danger,.7)],borderRadius:7}]},options:{responsive:true,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' Utilidad: $'+Math.round(ctx.parsed).toLocaleString('en-US')+' USD'}}},scales:{y:{grid:{color:'#1E2D45'},ticks:{callback:v=>'$'+Math.round(v/1000)+'K'}},x:{grid:{display:false}}}}});
+}
+function calcular(){
+  const venta=parseFloat(document.getElementById('sVenta').value)||190412;
+  const mp=parseFloat(document.getElementById('sMateria').value)||169489;
+  const alm=parseFloat(document.getElementById('sAlmacen').value)||4210;
+  const otros=parseFloat(document.getElementById('sOtros').value)||1290;
+  const tc=parseFloat(document.getElementById('sTC').value)||17.15;
+  const factor=1+parseFloat(document.getElementById('sEscenario').value);
+  const costoTotal=(mp+alm+otros)*factor;
+  const utilidad=venta-costoTotal;
+  const margen=(utilidad/venta*100);
+  const pct=(costoTotal/venta*100);
+  const utMXN=utilidad*tc;
+  let diag='',col='';
+  if(margen>=15){diag='Rentable';col='#10B981'}
+  else if(margen>=8){diag='Aceptable';col='#F59E0B'}
+  else if(margen>=0){diag='Bajo margen';col='#EF4444'}
+  else{diag='Perdida';col='#EF4444'}
+  document.getElementById('rUtilidad').textContent='$'+Math.round(utilidad).toLocaleString('en-US');
+  document.getElementById('rUtilidad').style.color=margen>=10?'#10B981':'#EF4444';
+  document.getElementById('rMargen').textContent=margen.toFixed(1)+'%';
+  document.getElementById('rMargen').style.color=margen>=10?'#00C9A7':'#EF4444';
+  document.getElementById('rCostoLog').textContent='$'+Math.round(costoTotal).toLocaleString('en-US');
+  document.getElementById('rPctLog').textContent=pct.toFixed(1)+'%';
+  document.getElementById('rUtMXN').textContent='$'+Math.round(utMXN).toLocaleString('es-MX');
+  document.getElementById('rDiag').textContent=diag;
+  document.getElementById('rDiag').style.color=col;
+  document.getElementById('sResults').style.display='grid';
+  if(simChart){const b=mp+alm+otros;simChart.data.datasets[0].data=[venta-b,venta-b*1.03,venta-b*1.016,venta-b*1.02,venta-b*1.065];simChart.update()}
+}
+function resetSim(){
+  document.getElementById('sVenta').value=190412;document.getElementById('sMateria').value=169489;
+  document.getElementById('sAlmacen').value=4210;document.getElementById('sOtros').value=1290;
+  document.getElementById('sTC').value=17.15;document.getElementById('sPctLog').value=15;
+  document.getElementById('sPctLogVal').textContent='15%';document.getElementById('sEscenario').value='0';
+  document.getElementById('sResults').style.display='none';
+}
+function editProjName(){document.getElementById('projNameDisplay').style.display='none';const inp=document.getElementById('projNameInput');inp.style.display='block';inp.focus();inp.select()}
+function saveProjName(){const val=document.getElementById('projNameInput').value.trim()||'Grupo CIPSA';document.getElementById('projNameDisplay').textContent=val;document.getElementById('projNameDisplay').style.display='inline';document.getElementById('projNameInput').style.display='none';updateProjHeader()}
+let projects=[{nombre:'Grupo CIPSA — Refineria Dos Bocas',periodo:'Mayo - Octubre 2023',cliente:'Comprador Intermedio — Tlalnepantla, CDMX',venta:190412,utilidad:15,costLog:15,remesas:4,origen:'China — Maritimo CIF'}];
+let activeProj=0;
+function renderProjects(){
+  const sel=document.getElementById('projSelector');sel.innerHTML='';
+  projects.forEach((p,i)=>{const tag=document.createElement('div');tag.className='proj-tag'+(i===activeProj?' on':'');tag.innerHTML='<span onclick="selectProj('+i+'">'+p.nombre+'</span>'+(projects.length>1?'<span class="del" onclick="deleteProj('+i+')">x</span>':'');sel.appendChild(tag)});
+  const addBtn=document.createElement('button');addBtn.className='add-proj';addBtn.textContent='+ Nuevo proyecto';addBtn.onclick=()=>{document.getElementById('newProjInput').focus()};sel.appendChild(addBtn);
+  loadProjData(activeProj);renderProjTable();
+}
+function selectProj(i){activeProj=i;renderProjects()}
+function loadProjData(i){const p=projects[i];document.getElementById('pNombre').value=p.nombre;document.getElementById('pPeriodo').value=p.periodo;document.getElementById('pCliente').value=p.cliente;document.getElementById('pVenta').value=p.venta;document.getElementById('pUtilidad').value=p.utilidad;document.getElementById('pCostLog').value=p.costLog;document.getElementById('pRemesas').value=p.remesas;document.getElementById('pOrigen').value=p.origen}
+function updateProjData(){projects[activeProj]={nombre:document.getElementById('pNombre').value,periodo:document.getElementById('pPeriodo').value,cliente:document.getElementById('pCliente').value,venta:parseFloat(document.getElementById('pVenta').value)||0,utilidad:parseFloat(document.getElementById('pUtilidad').value)||0,costLog:parseFloat(document.getElementById('pCostLog').value)||0,remesas:parseInt(document.getElementById('pRemesas').value)||0,origen:document.getElementById('pOrigen').value};updateProjHeader();renderProjTable()}
+function updateProjHeader(){const p=projects[activeProj];document.getElementById('projNameDisplay').textContent=p.nombre||'Grupo CIPSA';document.getElementById('periodoHdr').textContent=p.periodo||'2023';document.getElementById('fechaHdr').textContent=p.periodo||'2023'}
+function addProject(){const n=document.getElementById('newProjInput').value.trim();if(!n)return;projects.push({nombre:n,periodo:'',cliente:'',venta:0,utilidad:0,costLog:0,remesas:0,origen:''});activeProj=projects.length-1;document.getElementById('newProjInput').value='';renderProjects()}
+function deleteProj(i){if(projects.length<=1)return;projects.splice(i,1);if(activeProj>=projects.length)activeProj=projects.length-1;renderProjects()}
+function renderProjTable(){const tbody=document.getElementById('projTableBody');tbody.innerHTML='';projects.forEach((p,i)=>{const tr=document.createElement('tr');tr.style.cursor='pointer';tr.onclick=()=>{selectProj(i);loadProjData(i)};tr.innerHTML='<td>'+(i===activeProj?'<span class="pill ok">Activo</span> ':'')+p.nombre+'</td><td>'+p.periodo+'</td><td class="mono">$'+(p.venta||0).toLocaleString('en-US')+'</td><td class="mono" style="color:#10B981">'+(p.utilidad||0)+'%</td><td class="mono" style="color:#F59E0B">'+(p.costLog||0)+'%</td><td class="mono">'+(p.remesas||0)+'</td>';tbody.appendChild(tr)})}
+updateTCDisplay();
+</script>
+</body>
+</html>
